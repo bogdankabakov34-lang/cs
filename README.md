@@ -60,6 +60,16 @@ node examples/mcp-server/dist/index.js     # stdio, инструменты creat
 
 Готовый пример: `examples/projects/demo.mcp3d.json` (куб прыгает, сфера вращается) — кнопка «🎬 Загрузить демо».
 
+## CI
+
+`.github/workflows/ci.yml` — два job'а:
+
+- **verify**: `pnpm install --frozen-lockfile --ignore-scripts` → `lint` → `typecheck` → `build` → `test`.
+- **e2e**: установка Chromium → `pnpm test:e2e` (6 сценариев Playwright); отчёт сохраняется артефактом.
+
+`--ignore-scripts` используется, потому что линту, сборке и тестам не нужны бинари Electron/Playwright,
+а их загрузка в CI — лишний источник флаки. Для локальной desktop-разработки обычный `pnpm install`.
+
 ## Скрипты
 
 ```bash
