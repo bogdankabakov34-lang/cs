@@ -16,7 +16,9 @@ jobs:
           node-version: 20
           cache: pnpm
       - name: Install
-        run: pnpm install --frozen-lockfile
+        # --ignore-scripts: CI не запускает приложение, а postinstall Electron/Playwright
+        # (загрузка бинарей) не нужен для линта, сборки и тестов.
+        run: pnpm install --frozen-lockfile --ignore-scripts
       - name: Lint (types)
         run: pnpm lint
       - name: Typecheck
@@ -34,7 +36,7 @@ jobs:
         with:
           node-version: 20
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      - run: pnpm install --frozen-lockfile --ignore-scripts
       - name: Install Chromium
         run: pnpm --filter @mcp3d/desktop exec playwright install --with-deps chromium
       - name: E2E

@@ -11,8 +11,20 @@
 ```bash
 corepack enable            # активирует pnpm@9 из package.json
 pnpm install               # установка всех пакетов монорепозитория
-pnpm build                 # сборка пакетов + Electron main
-pnpm dev                   # Vite dev-сервер: http://localhost:5173
+pnpm dev                   # Vite dev-сервер: http://localhost:5173 (сборка пакетов не требуется)
+```
+
+`pnpm dev` и `pnpm test` работают сразу после установки: внутренние пакеты (`@mcp3d/*`) подключаются
+к исходникам через alias'ы Vite/TypeScript, предварительный `pnpm build` не нужен.
+
+Если установка Electron падает в вашем окружении (нет сети до CDN, сертификаты прокси), используйте
+`pnpm install --ignore-scripts` — это не мешает линту, сборке и тестам; для запуска desktop-версии
+Electron потребуется доустановить отдельно.
+
+Полная сборка (пакеты + Electron main + рендерер):
+
+```bash
+pnpm build
 ```
 
 Открыть UI редактора в браузере можно сразу после `pnpm dev`. Полноценный десктоп-режим

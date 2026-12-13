@@ -41,6 +41,11 @@ Gizmo на `objectChange` пишет обратно в стор; перед на
 `sampleClip` интерполирует position/rotation/scale (lerp + easing), Viewport применяет позу каждый кадр,
 при скраббинге — вне playback. Экспорт строит `THREE.AnimationClip`: rotation конвертируется в кватернионы.
 
+**Резолвинг внутренних пакетов.** `tsconfig.base.json` содержит `paths` на `src/index.ts` каждого пакета,
+Vite и Vitest — соответствующие alias'ы, esbuild для main-пакета — `--alias`. Благодаря этому
+`pnpm lint`, `pnpm typecheck`, `pnpm dev` и `pnpm test` работают на чистом клоне без предварительного `pnpm -r build`
+(иначе typecheck падал на отсутствующем `dist`). Сборка пакетов идёт через `tsconfig.build.json` (`noEmit: false`).
+
 **Сборка main-процесса.** `esbuild` собирает `main.ts`, `preload.ts` и `mcpManager.ts` в CJS-бандлы
 (итог — `apps/desktop/dist/main/{main,preload}.js`). Внешними оставлены `electron` и ESM-пакеты MCP:
 native `import()` сохраняется, поэтому SDK грузится корректно. Renderer работает через IPC (`mcp:connect`, `mcp:callTool`, …).
