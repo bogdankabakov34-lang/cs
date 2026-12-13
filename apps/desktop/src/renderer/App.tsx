@@ -10,6 +10,7 @@ import McpPanel from './components/McpPanel.js';
 import Onboarding from './components/Onboarding.js';
 import { ErrorBoundary } from './components/ErrorBoundary.js';
 import { t, type Lang } from './i18n.js';
+import { safeStorage } from './storage.js';
 
 const AUTOSAVE_MS = 5000;
 const ONBOARD_KEY = 'mcp3d_onboarded_v1';
@@ -60,7 +61,7 @@ export default function App(): JSX.Element {
   const [lang, setLang] = useState<Lang>('ru');
   const [theme, setTheme] = useState<'dark' | 'light'>('dark');
   const [toast, setToast] = useState<ToastState>(null);
-  const [onboarding, setOnboarding] = useState(() => !localStorage.getItem(ONBOARD_KEY));
+  const [onboarding, setOnboarding] = useState(() => !safeStorage.get(ONBOARD_KEY));
   const [rightTab, setRightTab] = useState<'inspector' | 'mcp'>('inspector');
   const [progress, setProgress] = useState<{ label: string; value: number } | null>(null);
   const [exportOpen, setExportOpen] = useState(false);
@@ -84,7 +85,7 @@ export default function App(): JSX.Element {
     void (async () => {
       try {
         let raw = await window.mcp3d?.autosaveLoad();
-        if (!raw) raw = localStorage.getItem(AUTOSAVE_KEY);
+        if (!raw) raw = safeStorage.get(AUTOSAVE_KEY);
         if (!raw) return;
         const parsed = JSON.parse(raw) as unknown;
         const state = parsed as { project?: unknown; at?: string };
@@ -104,7 +105,7 @@ export default function App(): JSX.Element {
     const save = () => {
       const state = useEditorStore.getState();
       const payload = JSON.stringify({ project: state.project, at: new Date().toISOString() });
-      try { localStorage.setItem(AUTOSAVE_KEY, payload); } catch { /* quota */ }
+      safeStorage.set(AUTOSAVE_KEY, payload);
       void window.mcp3d?.autosaveSave(payload);
     };
     autosaveTimer.current = setInterval(save, AUTOSAVE_MS);
@@ -404,7 +405,7 @@ export default function App(): JSX.Element {
           </div>
         )}
 
-        {onboarding && <Onboarding lang={lang} onDone={() => { localStorage.setItem(ONBOARD_KEY, '1'); setOnboarding(false); }} />}
+        {onboarding && <Onboarding lang={lang} onDone={() => { safeStorage.set(ONBOARD_KEY, '1'); setOnboarding(false); }} />}
         <Toast message={toast?.message ?? null} tone={toast?.tone} />
       </div>
     </ErrorBoundary>

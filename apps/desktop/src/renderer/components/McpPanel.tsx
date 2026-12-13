@@ -3,6 +3,7 @@ import { Button, EmptyState, IconButton, Modal, Panel, Select, TextField, Switch
 import type { McpServerConfig, McpTool } from '@mcp3d/mcp-client';
 import { connectRemote } from '@mcp3d/mcp-client';
 import { t, type Lang } from '../i18n.js';
+import { safeStorage } from '../storage.js';
 
 const STORAGE_KEY = 'mcp3d_servers';
 const DEMO_ID = 'demo-stdio';
@@ -19,7 +20,7 @@ export function demoServerConfig(): McpServerConfig {
 
 export function loadServers(): ServerEntry[] {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = safeStorage.get(STORAGE_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw) as Array<{ config: McpServerConfig; tokens?: Record<string, string> }>;
     return parsed.map(p => ({ config: p.config, connected: false, tools: [], resources: [], prompts: [] }));
@@ -62,7 +63,7 @@ export default function McpPanel({ lang }: { lang: Lang }) {
 
   useEffect(() => {
     const payload = servers.map(s => ({ config: s.config }));
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+    safeStorage.set(STORAGE_KEY, JSON.stringify(payload));
   }, [servers]);
 
   const patch = (id: string, p: Partial<ServerEntry>) => setServers(list => list.map(s => s.config.id === id ? { ...s, ...p } : s));

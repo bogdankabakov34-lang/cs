@@ -14,8 +14,11 @@ test('собранный интерфейс запускается через fi
   page.on('console', msg => { if (msg.type() === 'error') consoleErrors.push(msg.text()); });
   page.on('pageerror', err => consoleErrors.push(err.message));
 
-  await page.addInitScript(() => localStorage.setItem('mcp3d_onboarded_v1', '1'));
   await page.goto(pathToFileURL(htmlPath).href);
+
+  // На file:// localStorage может быть недоступен, поэтому онбординг пропускаем кликом.
+  const skip = page.getByRole('button', { name: 'Пропустить' });
+  if (await skip.isVisible().catch(() => false)) await skip.click();
 
   // Главное: интерфейс отрисован, а не пустое окно
   await expect(page.getByTestId('app')).toBeVisible({ timeout: 20_000 });
