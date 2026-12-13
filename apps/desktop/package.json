@@ -1,6 +1,6 @@
 {
   "name": "@mcp3d/desktop",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "main": "./dist/main/main.js",
   "scripts": {
@@ -54,62 +54,5 @@
   "author": {
     "name": "MCP3D"
   },
-  "license": "MIT",
-  "build": {
-    "appId": "dev.mcp3d.editor",
-    "productName": "MCP3D",
-    "copyright": "Copyright \u00a9 MCP3D",
-    "directories": {
-      "output": "release",
-      "buildResources": "build"
-    },
-    "files": [
-      "dist/**/*",
-      "package.json",
-      "!**/*.map",
-      "!node_modules"
-    ],
-    "asar": true,
-    "extraResources": [
-      {
-        "from": "../../examples/mcp-server/dist",
-        "to": "examples/mcp-server/dist"
-      }
-    ],
-    "win": {
-      "target": [
-        {
-          "target": "nsis",
-          "arch": [
-            "x64"
-          ]
-        }
-      ],
-      "artifactName": "MCP3D-${version}-Windows-${arch}.${ext}",
-      "icon": "build/icon.ico"
-    },
-    "nsis": {
-      "oneClick": false,
-      "perMachine": false,
-      "allowToChangeInstallationDirectory": true,
-      "createDesktopShortcut": true,
-      "createStartMenuShortcut": true,
-      "shortcutName": "MCP3D",
-      "deleteAppDataOnUninstall": false
-    },
-    "linux": {
-      "target": [
-        "AppImage"
-      ],
-      "category": "Graphics",
-      "artifactName": "MCP3D-${version}-Linux-${arch}.${ext}"
-    },
-    "mac": {
-      "target": [
-        "dmg"
-      ],
-      "category": "public.app-category.graphics-design",
-      "artifactName": "MCP3D-${version}-macOS-${arch}.${ext}"
-    }
-  }
+  "license": "MIT"
 }
