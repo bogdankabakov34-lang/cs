@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   windows:
-    name: Windows installer
+    name: Windows x64 installer
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -23,7 +23,7 @@ jobs:
       - name: Install
         run: pnpm install --frozen-lockfile
 
-      - name: Build (packages, renderer, main, demo MCP server)
+      - name: Build packages, renderer, main and demo MCP server
         run: pnpm build
 
       - name: Smoke test demo MCP server
@@ -39,8 +39,8 @@ jobs:
         run: |
           cd apps/desktop/release
           ls -lh
-          sha256sum *.exe > SHA256SUMS.txt || true
-          cat SHA256SUMS.txt || true
+          sha256sum ./*.exe > SHA256SUMS.txt
+          cat SHA256SUMS.txt
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
@@ -52,7 +52,7 @@ jobs:
             apps/desktop/release/SHA256SUMS.txt
           retention-days: 30
 
-      # Прямые ссылки: GitHub Releases (публичный, без авторизации).
+      # Прямая ссылка на скачивание: ассет публичного GitHub Release (без авторизации).
       - name: Publish to GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
@@ -63,7 +63,7 @@ jobs:
           generate_release_notes: true
 
   linux:
-    name: Linux AppImage
+    name: Linux x64 AppImage
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

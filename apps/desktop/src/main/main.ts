@@ -4,6 +4,7 @@ import fs from 'node:fs/promises';
 import fsSync from 'node:fs';
 import { IPC } from '../shared/ipc.js';
 import { McpManager } from './mcpManager.js';
+import { resolveDemoServer } from './demoServer.js';
 import type { McpServerConfig } from '@mcp3d/mcp-client';
 
 const isDev = process.env.NODE_ENV === 'development' || !app.isPackaged;
@@ -12,22 +13,6 @@ let win: BrowserWindow | null = null;
 const secrets = new Map<string, string>();
 const mcp = new McpManager();
 const autosavePath = (): string => path.join(app.getPath('userData'), 'autosave.json');
-
-/**
- * Демо-сервер берётся из ресурсов приложения (extraResources), чтобы кнопка «Добавить демо-сервер»
- * работала без репозитория. Остальные stdio-серверы запускаются как указано пользователем.
- */
-function resolveDemoServer(cfg: McpServerConfig): McpServerConfig {
-  if (cfg.transport !== 'stdio' || path.basename(cfg.command ?? '') !== 'node') return cfg;
-  const args = cfg.args ?? [];
-  const demoArg = args.find(a => a.includes('examples/mcp-server'));
-  if (!demoArg) return cfg;
-  const bundled = path.join(process.resourcesPath, 'examples', 'mcp-server', 'index.js');
-  const resolved = bundled && fsSync.existsSync(bundled)
-    ? bundled
-    : path.resolve(process.cwd(), demoArg);
-  return { ...cfg, command: process.execPath, args: args.map(a => (a === demoArg ? resolved : a)) };
-}
 
 function createWindow(): void {
   win = new BrowserWindow({
@@ -89,7 +74,7 @@ function registerIpc(): void {
   ipcMain.handle(IPC.autosaveLoad, async () => { try { return await fs.readFile(autosavePath(), 'utf-8'); } catch { return null; } });
 
   ipcMain.handle(IPC.mcpConnect, async (_e, cfg: McpServerConfig) => {
-    const resolved = resolveDemoServer(cfg);
+    const resolved = resolveDemoServer(cfg, { resourcesPath: process.resourcesPath, execPath: process.execPath, cwd: process.cwd() });
     return mcp.connect(resolved);
   });
   ipcMain.handle(IPC.mcpDisconnect, async (_e, serverId: string) => mcp.disconnect(serverId));
