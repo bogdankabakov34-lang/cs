@@ -18,3 +18,10 @@ server.tool('export_glb', 'Экспорт сцены в GLB (демо)', { filen
 const transport = new StdioServerTransport();
 await server.connect(transport);
 console.error('[mcp3d-demo] MCP server started on stdio');
+
+// `node dist/index.js --selftest`: проверка, что сервер стартует (используется при сборке приложения).
+const argv = (globalThis as { process?: { argv: string[]; exit(code: number): void } }).process;
+if (argv?.argv.includes('--selftest')) {
+  console.log(JSON.stringify({ ok: true, name: 'mcp3d-demo', tools: ['create_cube', 'list_scene_objects', 'export_glb'] }));
+  argv.exit(0);
+}
