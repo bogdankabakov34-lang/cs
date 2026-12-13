@@ -8,8 +8,16 @@
 
 | Платформа | Ссылка |
 | --- | --- |
-| Windows x64 (установщик `.exe`) | [Releases → MCP3D-1.0.0-Windows-x64.exe](https://github.com/bogdankabakov34-lang/cs/releases/latest) |
-| Linux x64 (AppImage) | [Releases → MCP3D-1.0.0-Linux-x64.AppImage](https://github.com/bogdankabakov34-lang/cs/releases/latest) |
+| Windows x64 (установщик `.exe`, 81 МБ) | https://github.com/bogdankabakov34-lang/cs/releases/download/v1.0.0/MCP3D-1.0.0-Windows-x64.exe |
+| Linux x64 (AppImage, 111 МБ) | https://github.com/bogdankabakov34-lang/cs/releases/download/v1.0.0/MCP3D-1.0.0-Linux-x86_64.AppImage |
+| SHA256 | https://github.com/bogdankabakov34-lang/cs/releases/download/v1.0.0/SHA256SUMS.txt |
+
+```text
+43aa863a4725cd6ee57c5c5cb6fa2e93af33ee0b5c6133cbf54f7dd52113fc8d  MCP3D-1.0.0-Windows-x64.exe
+ae772a9d06bdd19bc903aad8df5d10d8579526530d76626212005fdeef39dc33  MCP3D-1.0.0-Linux-x86_64.AppImage
+```
+
+Установка Windows: скачать `.exe` → запустить → выбрать папку → готово (ярлык на рабочем столе).
 
 Инсталлятор подписан не будет (самоподпись) — Windows может показать предупреждение SmartScreen:
 «Подробнее» → «Выполнить в любом случае». Контрольные суммы `SHA256SUMS.txt` лежат в том же релизе.
