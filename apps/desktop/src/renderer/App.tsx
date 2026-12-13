@@ -267,16 +267,18 @@ export default function App(): JSX.Element {
           <div className="mcp-group">
             <Button onClick={newProject} title="Новый проект">✚</Button>
             <Button onClick={() => void openProject()} title={t(lang, 'openBtn')}>📂 {t(lang, 'openBtn')}</Button>
-            <Button variant={dirty ? 'primary' : 'default'} onClick={() => void saveProject()} title={t(lang, 'saveHint')}>💾 {t(lang, 'saveBtn')}</Button>
+            <span data-testid="save"><Button variant={dirty ? 'primary' : 'default'} onClick={() => void saveProject()} title={t(lang, 'saveHint')}>💾 {t(lang, 'saveBtn')}</Button></span>
             <input className="mcp-input" style={{ width: 150 }} value={project.name} aria-label="Название проекта"
               onChange={e => useEditorStore.getState().setProjectName(e.target.value)} />
           </div>
           <div className="mcp-group">
             <span className="mcp-label" style={{ margin: 0 }}>{t(lang, 'addPrimitive')}</span>
             {PRIMITIVES.map(p => (
-              <Button key={p.kind} title={`${t(lang, 'addPrimitiveHint')}: ${p.label}`} onClick={() => useEditorStore.getState().addPrimitive(p.kind)}>
-                {p.icon} {p.label}
-              </Button>
+              <span data-testid={`add-${p.kind}`} key={p.kind}>
+                <Button title={`${t(lang, 'addPrimitiveHint')}: ${p.label}`} onClick={() => useEditorStore.getState().addPrimitive(p.kind)}>
+                  {p.icon} {p.label}
+                </Button>
+              </span>
             ))}
             <select className="mcp-input" aria-label={t(lang, 'addLight')} value="" onChange={e => { if (e.target.value) useEditorStore.getState().addLight(e.target.value as LightKind); }}>
               <option value="">💡 {t(lang, 'addLight')}…</option>
@@ -284,12 +286,12 @@ export default function App(): JSX.Element {
             </select>
           </div>
           <div className="mcp-group">
-            <IconButton title={`${t(lang, 'undo')} (Ctrl+Z)`} disabled={historyLen === 0} onClick={() => useEditorStore.getState().undo()}>↶</IconButton>
-            <IconButton title={`${t(lang, 'redo')} (Ctrl+Shift+Z)`} disabled={futureLen === 0} onClick={() => useEditorStore.getState().redo()}>↷</IconButton>
+            <span data-testid="undo"><IconButton title={`${t(lang, 'undo')} (Ctrl+Z)`} disabled={historyLen === 0} onClick={() => useEditorStore.getState().undo()}>↶</IconButton></span>
+            <span data-testid="redo"><IconButton title={`${t(lang, 'redo')} (Ctrl+Shift+Z)`} disabled={futureLen === 0} onClick={() => useEditorStore.getState().redo()}>↷</IconButton></span>
           </div>
           <div className="mcp-group">
-            <Button onClick={() => void importFile()} title={t(lang, 'importHint')}>⬇ {t(lang, 'importBtn')}</Button>
-            <Button onClick={() => setExportOpen(true)} title={t(lang, 'exportHint')}>⬆ {t(lang, 'exportBtn')}</Button>
+            <span data-testid="import"><Button onClick={() => void importFile()} title={t(lang, 'importHint')}>⬇ {t(lang, 'importBtn')}</Button></span>
+            <span data-testid="export"><Button onClick={() => setExportOpen(true)} title={t(lang, 'exportHint')}>⬆ {t(lang, 'exportBtn')}</Button></span>
           </div>
           <div className="mcp-group">
             <Button onClick={loadDemo} title="Демо-сцена с анимацией">🎬 {t(lang, 'loadDemo')}</Button>
@@ -302,7 +304,7 @@ export default function App(): JSX.Element {
                 </IconButton>
               ))}
             </div>
-            <IconButton title={`${t(lang, 'mcp')} — панель`} active={rightTab === 'mcp'} onClick={() => setRightTab(r => r === 'mcp' ? 'inspector' : 'mcp')}>🔌</IconButton>
+            <span data-testid="open-mcp"><IconButton title={`${t(lang, 'mcp')} — панель`} active={rightTab === 'mcp'} onClick={() => setRightTab(r => r === 'mcp' ? 'inspector' : 'mcp')}>🔌</IconButton></span>
             <IconButton title={t(lang, 'shortcuts')} onClick={() => setShortcutsOpen(true)}>?</IconButton>
             <IconButton title={`${t(lang, 'theme')}: ${theme === 'dark' ? t(lang, 'dark') : t(lang, 'light')}`} onClick={() => setTheme(v => v === 'dark' ? 'light' : 'dark')}>
               {theme === 'dark' ? '☀️' : '🌙'}
@@ -329,8 +331,8 @@ export default function App(): JSX.Element {
 
           <aside style={{ width: 300, borderLeft: '1px solid var(--border)', minHeight: 0, display: 'flex', flexDirection: 'column' }}>
             <div className="mcp-tabs" style={{ padding: '0 8px', margin: 0, background: 'var(--panel)' }}>
-              <button className={`mcp-tab ${rightTab === 'inspector' ? 'is-active' : ''}`} onClick={() => setRightTab('inspector')}>{t(lang, 'inspector')}</button>
-              <button className={`mcp-tab ${rightTab === 'mcp' ? 'is-active' : ''}`} onClick={() => setRightTab('mcp')}>{t(lang, 'mcp')}</button>
+              <button data-testid="tab-inspector" className={`mcp-tab ${rightTab === 'inspector' ? 'is-active' : ''}`} onClick={() => setRightTab('inspector')}>{t(lang, 'inspector')}</button>
+              <button data-testid="tab-mcp" className={`mcp-tab ${rightTab === 'mcp' ? 'is-active' : ''}`} onClick={() => setRightTab('mcp')}>{t(lang, 'mcp')}</button>
             </div>
             <div className="flex-1 min-h-0">
               {rightTab === 'inspector'

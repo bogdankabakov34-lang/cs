@@ -44,9 +44,9 @@ export default function Timeline({ lang, onToast }: { lang: Lang; onToast: (m: s
       </>
     }>
       <div className="flex items-center gap-1 flex-wrap mb-2">
-        <Button variant={playing ? 'primary' : 'default'} disabled={!clip} onClick={() => st.setPlaying(!playing)} title="Space">
+        <span data-testid="play"><Button variant={playing ? 'primary' : 'default'} disabled={!clip} onClick={() => st.setPlaying(!playing)} title="Space">
           {playing ? `⏸ ${t(lang, 'pause')}` : `▶ ${t(lang, 'play')}`}
-        </Button>
+        </Button></span>
         <Button onClick={() => { st.setPlaying(false); st.setCurrentTime(0); }} title="Стоп">⏹ {t(lang, 'stop')}</Button>
         <Button variant={clip?.loop ? 'primary' : 'default'} disabled={!clip} onClick={() => clip && st.setClipLoop(clip.id, !clip.loop)}>🔁 {t(lang, 'loop')}</Button>
         <Button variant={useEditorStore(s => s.recording) ? 'danger' : 'default'}
@@ -79,7 +79,7 @@ export default function Timeline({ lang, onToast }: { lang: Lang; onToast: (m: s
               <div className="mcp-timeline-track h-6">
                 <div className="mcp-timeline-clock" style={{ left: `${Math.min(100, (currentTime / duration) * 100)}%` }} />
                 {[...row.keys].sort((a, b) => a.time - b.time).map(k => (
-                  <button key={k.id} className={`mcp-key ${selectedKey === k.id ? 'is-selected' : ''}`}
+                  <button key={k.id} data-testid="keyframe" className={`mcp-key ${selectedKey === k.id ? 'is-selected' : ''}`}
                     title={`${row.property} @ ${k.time.toFixed(2)}s — ${k.interpolation}`}
                     style={{ left: `${Math.min(100, (k.time / duration) * 100)}%` }}
                     onClick={e => { e.stopPropagation(); setSelectedKey(k.id); st.setCurrentTime(k.time); }}

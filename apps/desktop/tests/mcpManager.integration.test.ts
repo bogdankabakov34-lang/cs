@@ -13,7 +13,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const desktopRoot = path.resolve(here, '..');
 const repoRoot = path.resolve(desktopRoot, '../..');
 const serverPath = path.join(repoRoot, 'examples/mcp-server/dist/index.js');
-const driver = path.join(desktopRoot, 'e2e/drivers/mcpManager.ts');
+const driver = path.join(desktopRoot, 'e2e/drivers/mcpManager.mjs');
 const bundle = path.join(desktopRoot, 'dist/main/mcpManager.js');
 
 interface Report {
@@ -27,7 +27,7 @@ describe('MCP-менеджер main-процесса (собранный бан�
     if (!fs.existsSync(bundle)) {
       throw new Error('Сначала соберите main-процесс: pnpm --filter @mcp3d/desktop build:main');
     }
-    const output = execFileSync(process.execPath, ['--experimental-strip-types', driver, serverPath], {
+    const output = execFileSync(process.execPath, [driver, serverPath], {
       cwd: desktopRoot, encoding: 'utf-8', timeout: 60_000,
     });
     report = JSON.parse(output.trim().split('\n').at(-1)!) as Report;
