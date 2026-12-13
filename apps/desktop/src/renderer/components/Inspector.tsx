@@ -38,7 +38,11 @@ export default function Inspector({ lang, onDelete }: { lang: Lang; onDelete: (i
       <Vec3Fields label={t(lang, 'scale')} value={obj.scale} onChange={v => st.setTransform(obj.id, 'scale', v)} step={0.05} />
       <div className="flex gap-1 mb-2">
         {(['position', 'rotation', 'scale'] as TransformProperty[]).map(p => (
-          <Button key={p} variant="ghost" className="mcp-btn-sm flex-1" title={t(lang, 'addKeyHint')} onClick={() => addKey(p)}>◆ {t(lang, p === 'position' ? 'positionShort' : p === 'rotation' ? 'rotationShort' : 'scaleShort')}</Button>
+          <span key={p} data-testid={`key-${p}`} className="flex-1 flex">
+            <Button variant="ghost" className="mcp-btn-sm flex-1" title={t(lang, 'addKeyHint')} onClick={() => addKey(p)}>
+              ◆ {t(lang, p === 'position' ? 'positionShort' : p === 'rotation' ? 'rotationShort' : 'scaleShort')}
+            </Button>
+          </span>
         ))}
       </div>
 

@@ -19,7 +19,7 @@ test('1. создание примитивов, трансформация и м
   await page.getByTestId('add-box').click();
   await page.getByTestId('add-sphere').click();
   await expect(page.locator('[data-testid^="obj-"]')).toHaveCount(2);
-  await expect(page.getByLabel('Название').first()).toHaveValue('Сфера 2');
+  await expect(page.getByLabel('Название', { exact: true })).toHaveValue('Сфера 2');
 
   const posX = page.getByLabel('Позиция x');
   await posX.fill('2.5');
@@ -33,7 +33,7 @@ test('1. создание примитивов, трансформация и м
 
   // выбор объекта из outliner
   await page.locator('[data-testid^="obj-"]').first().click();
-  await expect(page.getByLabel('Название').first()).toHaveValue('Куб 1');
+  await expect(page.getByLabel('Название', { exact: true })).toHaveValue('Куб 1');
   await expect(page.getByLabel('Металличность')).toBeVisible();
 });
 
@@ -57,7 +57,7 @@ test('3. анимация из двух ключей, воспроизведен
   await page.getByTestId('add-box').click();
   await page.getByRole('button', { name: /Новая анимация/ }).click();
 
-  await page.getByRole('button', { name: 'Ключ Позиция' }).click();
+  await page.getByTestId('key-position').click();
   const track = page.getByTestId('timeline-track');
   const box = (await track.boundingBox())!;
   await page.mouse.click(box.x + box.width * 0.5, box.y + box.height / 2);
@@ -65,7 +65,7 @@ test('3. анимация из двух ключей, воспроизведен
   const posY = page.getByLabel('Позиция y');
   await posY.fill('3');
   await posY.blur();
-  await page.getByRole('button', { name: 'Ключ Позиция' }).click();
+  await page.getByTestId('key-position').click();
 
   await expect(page.getByTestId('keyframe')).toHaveCount(2);
 
