@@ -35,7 +35,7 @@ jobs:
         working-directory: apps/desktop
         run: |
           set +e
-          pnpm exec electron-builder --win nsis --x64 --publish never 2>&1 | tee builder.log
+          pnpm exec electron-builder --config electron-builder.config.js --win nsis --x64 --publish never 2>&1 | tee builder.log
           status=${PIPESTATUS[0]}
           if [ $status -ne 0 ]; then
             # Ошибки выводим аннотациями: они доступны даже там, где логи CI закрыты.
@@ -90,7 +90,7 @@ jobs:
         working-directory: apps/desktop
         run: |
           set +e
-          pnpm exec electron-builder --linux AppImage --publish never 2>&1 | tee builder.log
+          pnpm exec electron-builder --config electron-builder.config.js --linux AppImage --publish never 2>&1 | tee builder.log
           status=${PIPESTATUS[0]}
           if [ $status -ne 0 ]; then
             grep -iE "error|cannot|failed|⨯|ERR_" builder.log | tail -n 15 | while IFS= read -r line; do

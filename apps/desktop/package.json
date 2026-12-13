@@ -13,9 +13,9 @@
     "test": "pnpm build:main && vitest run",
     "test:e2e": "playwright test",
     "test:unit": "vitest run",
-    "package": "pnpm build && electron-builder --dir",
-    "dist:win": "pnpm build && electron-builder --win nsis --x64 --publish never",
-    "dist:linux": "pnpm build && electron-builder --linux AppImage --publish never"
+    "package": "pnpm build && electron-builder --config electron-builder.config.js --dir",
+    "dist:win": "pnpm build && electron-builder --config electron-builder.config.js --win nsis --x64 --publish never",
+    "dist:linux": "pnpm build && electron-builder --config electron-builder.config.js --linux AppImage --publish never"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.12.1",
