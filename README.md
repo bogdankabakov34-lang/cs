@@ -8,20 +8,28 @@
 
 | Платформа | Ссылка |
 | --- | --- |
-| Windows x64 (установщик `.exe`, 81 МБ) | https://github.com/bogdankabakov34-lang/cs/releases/download/v1.0.0/MCP3D-1.0.0-Windows-x64.exe |
-| Linux x64 (AppImage, 111 МБ) | https://github.com/bogdankabakov34-lang/cs/releases/download/v1.0.0/MCP3D-1.0.0-Linux-x86_64.AppImage |
-| SHA256 | https://github.com/bogdankabakov34-lang/cs/releases/download/v1.0.0/SHA256SUMS.txt |
+| Windows x64 (установщик `.exe`) | https://github.com/bogdankabakov34-lang/cs/releases/download/v1.0.1/MCP3D-1.0.1-Windows-x64.exe |
+| Linux x64 (AppImage) | https://github.com/bogdankabakov34-lang/cs/releases/download/v1.0.1/MCP3D-1.0.1-Linux-x86_64.AppImage |
+| SHA256 | https://github.com/bogdankabakov34-lang/cs/releases/download/v1.0.1/SHA256SUMS.txt |
 
-```text
-43aa863a4725cd6ee57c5c5cb6fa2e93af33ee0b5c6133cbf54f7dd52113fc8d  MCP3D-1.0.0-Windows-x64.exe
-ae772a9d06bdd19bc903aad8df5d10d8579526530d76626212005fdeef39dc33  MCP3D-1.0.0-Linux-x86_64.AppImage
-```
+> **Версия 1.0.0 не работает** — окно открывалось пустым (чёрный экран) из-за абсолютных путей
+> к ассетам и ES-модулей на протоколе `file://`. Исправлено в **1.0.1**; используйте ссылки выше.
 
 Установка Windows: скачать `.exe` → запустить → выбрать папку → готово (ярлык на рабочем столе).
 
 Инсталлятор подписан не будет (самоподпись) — Windows может показать предупреждение SmartScreen:
 «Подробнее» → «Выполнить в любом случае». Контрольные суммы `SHA256SUMS.txt` лежат в том же релизе.
 Сборка: workflow `Release` (тег `v*`), `electron-builder` + NSIS.
+
+### Устранение неполадок
+
+- **Пустое/чёрное окно.** В 1.0.1 такой ситуации быть не должно: сборка рендерера — один классический
+  скрипт с относительными путями, а если интерфейс не смонтировался за 8 секунд, приложение само покажет
+  сообщение с кнопкой «Перезагрузить». Проверьте, что версия в заголовке окна — **1.0.1**.
+- **Артефакты/чёрный вьюпорт на старом железе.** Приложение включает программный рендеринг
+  (`--enable-unsafe-swiftshader --ignore-gpu-blocklist`). Отключить: переменная окружения `MCP3D_SOFTWARE_RENDERING=0`.
+- **Подробный лог.** При сбое загрузки/краша рендерера main-процесс пишет причину в консоль и показывает
+  диалог с текстом ошибки вместо тихого закрытия.
 
 Демо MCP-сервер входит в пакет (`resources/examples/mcp-server`), поэтому кнопка «Добавить демо-сервер»
 работает сразу после установки, **без Node.js на компьютере**.

@@ -40,6 +40,9 @@ jobs:
       - run: pnpm install --frozen-lockfile --ignore-scripts
       - name: Install Chromium
         run: pnpm --filter @mcp3d/desktop exec playwright install --with-deps chromium
+      - name: Build renderer for packaged test
+        run: pnpm --filter @mcp3d/desktop build
+
       - name: E2E
         run: pnpm test:e2e
       - name: Upload Playwright report

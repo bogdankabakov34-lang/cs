@@ -1,5 +1,43 @@
 <!doctype html>
 <html lang="ru">
-<head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" /><title>MCP3D</title></head>
-<body><div id="root"></div><script type="module" src="./main.tsx"></script></body>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MCP3D</title>
+</head>
+<body>
+  <div id="root"></div>
+  <!--
+    Фолбэк на случай сбоя загрузки скриптов (например, при открытии через file:// с неверными путями):
+    пользователь видит объяснение, а не пустое окно.
+  -->
+  <div id="boot-error" hidden>
+    <h1>Не удалось загрузить интерфейс MCP3D</h1>
+    <p>Файлы приложения повреждены или не найдены. Переустановите приложение или запустите <code>pnpm build</code>.</p>
+    <p id="boot-error-detail"></p>
+    <button onclick="location.reload()">Перезагрузить</button>
+  </div>
+  <script>
+    (function () {
+      var timer = setTimeout(function () {
+        var root = document.getElementById('root');
+        if (root && root.childElementCount === 0) {
+          var box = document.getElementById('boot-error');
+          if (box) box.hidden = false;
+          document.getElementById('boot-error-detail').textContent = 'Скрипты не выполнились за 8 секунд.';
+        }
+      }, 8000);
+      window.addEventListener('mcp3d:booted', function () { clearTimeout(timer); });
+      window.addEventListener('error', function (e) {
+        if (e && e.target && (e.target.tagName === 'SCRIPT' || e.target.tagName === 'LINK')) {
+          clearTimeout(timer);
+          var box = document.getElementById('boot-error');
+          if (box) box.hidden = false;
+          document.getElementById('boot-error-detail').textContent = 'Не загружен файл: ' + (e.target.src || e.target.href || '');
+        }
+      }, true);
+    })();
+  </script>
+  <script type="module" src="./main.tsx"></script>
+</body>
 </html>

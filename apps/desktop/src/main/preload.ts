@@ -16,6 +16,15 @@ const api = {
   mcpDisconnect: (serverId: string): Promise<unknown> => ipcRenderer.invoke(IPC.mcpDisconnect, serverId),
   mcpCallTool: (req: unknown): Promise<unknown> => ipcRenderer.invoke(IPC.mcpCallTool, req),
   mcpLog: (): Promise<unknown> => ipcRenderer.invoke(IPC.mcpLog),
+  onMenuAction: (handler: (action: 'open' | 'save') => void): (() => void) => {
+    const listener = (_e: unknown, action: 'open' | 'save') => handler(action);
+    ipcRenderer.on(IPC.menuOpenProject, () => listener(null, 'open'));
+    ipcRenderer.on(IPC.menuSaveProject, () => listener(null, 'save'));
+    return () => {
+      ipcRenderer.removeAllListeners(IPC.menuOpenProject);
+      ipcRenderer.removeAllListeners(IPC.menuSaveProject);
+    };
+  },
 };
 contextBridge.exposeInMainWorld('mcp3d', api);
 export type Mcp3dApi = typeof api;

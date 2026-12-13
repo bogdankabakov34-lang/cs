@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, dialog, safeStorage, shell } from 'electron';
+import { app, BrowserWindow, ipcMain, dialog, safeStorage, shell, Menu, type MenuItemConstructorOptions } from 'electron';
 import path from 'node:path';
 import fs from 'node:fs/promises';
 import fsSync from 'node:fs';
@@ -8,11 +8,72 @@ import { resolveDemoServer } from './demoServer.js';
 import type { McpServerConfig } from '@mcp3d/mcp-client';
 
 const isDev = process.env.NODE_ENV === 'development' || !app.isPackaged;
+
+// На машинах без рабочего GPU (RDP, старые драйверы, виртуальные машины) Chromium отключает WebGL,
+// и 3D-вьюпорт остался бы пустым. Программный рендеринг даёт рабочий редактор даже там.
+// Переопределяется переменной MCP3D_SOFTWARE_RENDERING=0 для отладки на реальной видеокарте.
+if (process.env.MCP3D_SOFTWARE_RENDERING !== '0') {
+  app.commandLine.appendSwitch('enable-unsafe-swiftshader');
+  app.commandLine.appendSwitch('ignore-gpu-blocklist');
+}
 const mainDir = __dirname;
 let win: BrowserWindow | null = null;
 const secrets = new Map<string, string>();
 const mcp = new McpManager();
 const autosavePath = (): string => path.join(app.getPath('userData'), 'autosave.json');
+
+/** Меню на русском: дефолтное английское меню Electron путает новичков. */
+function buildMenu(): void {
+  const template: MenuItemConstructorOptions[] = [
+    {
+      label: 'Файл',
+      submenu: [
+        { label: 'Открыть проект…', accelerator: 'CmdOrCtrl+O', click: () => win?.webContents.send(IPC.menuOpenProject) },
+        { label: 'Сохранить', accelerator: 'CmdOrCtrl+S', click: () => win?.webContents.send(IPC.menuSaveProject) },
+        { type: 'separator' },
+        { label: 'Выход', role: 'quit' },
+      ],
+    },
+    {
+      label: 'Правка',
+      submenu: [
+        { label: 'Отменить', role: 'undo' },
+        { label: 'Повторить', role: 'redo' },
+        { type: 'separator' },
+        { label: 'Вырезать', role: 'cut' },
+        { label: 'Копировать', role: 'copy' },
+        { label: 'Вставить', role: 'paste' },
+        { label: 'Выделить всё', role: 'selectAll' },
+      ],
+    },
+    {
+      label: 'Вид',
+      submenu: [
+        { label: 'Обновить', role: 'reload' },
+        { label: 'Увеличить', role: 'zoomIn' },
+        { label: 'Уменьшить', role: 'zoomOut' },
+        { label: 'Сбросить масштаб', role: 'resetZoom' },
+        { type: 'separator' },
+        { label: 'Инструменты разработчика', role: 'toggleDevTools' },
+        { label: 'Полный экран', role: 'togglefullscreen' },
+      ],
+    },
+    {
+      label: 'Справка',
+      submenu: [
+        {
+          label: 'Открыть папку журналов',
+          click: () => { void shell.openPath(app.getPath('logs')); },
+        },
+        {
+          label: 'О MCP3D',
+          click: () => { void dialog.showMessageBox({ title: 'MCP3D', message: `MCP3D ${app.getVersion()}`, detail: '3D-редактор для новичков с поддержкой MCP-серверов.' }); },
+        },
+      ],
+    },
+  ];
+  Menu.setApplicationMenu(Menu.buildFromTemplate(template));
+}
 
 function createWindow(): void {
   win = new BrowserWindow({
@@ -21,6 +82,15 @@ function createWindow(): void {
     webPreferences: { preload: path.join(mainDir, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true },
   });
   win.once('ready-to-show', () => win?.show());
+  win.webContents.on('did-fail-load', (_e, code, description, url) => {
+    console.error(`[mcp3d] Не удалось загрузить интерфейс (${code}): ${description} — ${url}`);
+  });
+  win.webContents.on('render-process-gone', (_e, details) => {
+    console.error(`[mcp3d] Процесс интерфейса завершился: ${details.reason}`);
+  });
+  win.webContents.on('console-message', (_e, level, message) => {
+    if (level >= 2) console.error('[renderer]', message);
+  });
   if (isDev) void win.loadURL(process.env.VITE_DEV_SERVER_URL ?? 'http://localhost:5173');
   else void win.loadFile(path.join(mainDir, '..', 'renderer', 'index.html'));
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:\/\//.test(url)) void shell.openExternal(url); return { action: 'deny' }; });
@@ -85,4 +155,21 @@ function registerIpc(): void {
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
 app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
 
-void app.whenReady().then(() => { registerIpc(); createWindow(); });
+// Ни одно необработанное исключение в main не должно оставлять пользователя с чёрным окном.
+process.on('uncaughtException', (error) => {
+  console.error('[mcp3d] Необработанная ошибка main-процесса:', error);
+  dialog.showErrorBox('MCP3D', `Произошла ошибка: ${error.message}`);
+});
+process.on('unhandledRejection', (reason) => {
+  console.error('[mcp3d] Необработанное отклонение промиса:', reason);
+});
+
+void app.whenReady().then(() => {
+  registerIpc();
+  buildMenu();
+  createWindow();
+}).catch((error: unknown) => {
+  const message = error instanceof Error ? error.message : String(error);
+  console.error('[mcp3d] Не удалось запустить приложение:', error);
+  dialog.showErrorBox('MCP3D', `Не удалось запустить приложение: ${message}`);
+});
