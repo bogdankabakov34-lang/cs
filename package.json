@@ -9,7 +9,7 @@
     "build": "pnpm -r build",
     "lint": "pnpm -r lint",
     "typecheck": "pnpm -r typecheck",
-    "test": "pnpm -r test",
+    "test": "pnpm --filter @mcp3d/example-mcp-server build && pnpm -r test",
     "test:e2e": "pnpm --filter @mcp3d/desktop test:e2e",
     "dev:electron": "pnpm --filter @mcp3d/desktop build:main && concurrently -k \"pnpm dev\" \"wait-on http://localhost:5173 && cross-env NODE_ENV=development electron apps/desktop\"",
     "start": "pnpm build && electron apps/desktop",

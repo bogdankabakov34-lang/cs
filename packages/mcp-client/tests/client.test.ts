@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { decidePermission, validateServerConfig } from '../src/types.js';
 import { withTimeout, safeCallTool, McpLog } from '../src/client.js';
-import type { McpServerConfig, McpConnection } from '../src/types.js';
+import type { McpServerConfig } from '../src/types.js';
 import type { McpConnection as Conn } from '../src/client.js';
 
 const cfg: McpServerConfig = { id: 's1', name: 'demo', transport: 'stdio', command: 'node', autoApproveTools: ['safe_tool'], timeoutMs: 1000, enabled: true };

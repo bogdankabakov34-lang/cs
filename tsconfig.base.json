@@ -3,7 +3,11 @@
     "target": "ES2022",
     "module": "ESNext",
     "moduleResolution": "bundler",
-    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "lib": [
+      "ES2022",
+      "DOM",
+      "DOM.Iterable"
+    ],
     "strict": true,
     "esModuleInterop": true,
     "skipLibCheck": true,
@@ -11,6 +15,24 @@
     "resolveJsonModule": true,
     "isolatedModules": true,
     "noEmit": true,
-    "jsx": "react-jsx"
+    "jsx": "react-jsx",
+    "baseUrl": ".",
+    "paths": {
+      "@mcp3d/editor-core": [
+        "./packages/editor-core/src/index.ts"
+      ],
+      "@mcp3d/exporters": [
+        "./packages/exporters/src/index.ts"
+      ],
+      "@mcp3d/ui": [
+        "./packages/ui/src/index.tsx"
+      ],
+      "@mcp3d/mcp-client": [
+        "./packages/mcp-client/src/index.ts"
+      ],
+      "@mcp3d/mcp-client/stdio": [
+        "./packages/mcp-client/src/stdio.ts"
+      ]
+    }
   }
 }

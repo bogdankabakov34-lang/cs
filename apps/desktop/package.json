@@ -7,7 +7,7 @@
     "dev": "vite --host 0.0.0.0 --port 5173",
     "build": "pnpm build:renderer && pnpm build:main",
     "build:renderer": "vite build",
-    "build:main": "esbuild src/main/main.ts src/main/preload.ts src/main/mcpManager.ts --bundle --platform=node --target=node20 --format=cjs --external:electron --external:@mcp3d/mcp-client --external:@modelcontextprotocol/sdk --outdir=dist/main --log-level=warning",
+    "build:main": "esbuild src/main/main.ts src/main/preload.ts src/main/mcpManager.ts --bundle --platform=node --target=node20 --format=cjs --external:electron --external:@modelcontextprotocol/sdk --external:@modelcontextprotocol/sdk/* --alias:@mcp3d/editor-core=../../packages/editor-core/src/index.ts --alias:@mcp3d/mcp-client=../../packages/mcp-client/src/index.ts --alias:@mcp3d/mcp-client/stdio=../../packages/mcp-client/src/stdio.ts --outdir=dist/main --log-level=warning",
     "lint": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.main.json",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.main.json",
     "test": "pnpm build:main && vitest run",

@@ -18,6 +18,7 @@ export default function Viewport({ lang }: { lang: Lang }) {
   const nodesRef = useRef<Map<string, THREE.Object3D>>(new Map());
   const dragStartRef = useRef<string | null>(null);
   const [fps, setFps] = useState(0);
+  const [webglError, setWebglError] = useState(false);
   const [stats, setStats] = useState({ objects: 0, vertices: 0 });
 
   useEffect(() => {
@@ -30,7 +31,16 @@ export default function Viewport({ lang }: { lang: Lang }) {
     const initial = useEditorStore.getState().project.camera;
     camera.position.set(initial.position.x, initial.position.y, initial.position.z);
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+    } catch {
+      // В headless-окружении без GPU/WebGL 3D-вьюпорт недоступен.
+      // Редактор (сцена, инспектор, таймлайн, MCP) остаётся работоспособным.
+      mount.dataset.webgl = 'unavailable';
+      setWebglError(true);
+      return;
+    }
     renderer.setSize(mount.clientWidth, mount.clientHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.shadowMap.enabled = true;
@@ -269,6 +279,14 @@ export default function Viewport({ lang }: { lang: Lang }) {
   return (
     <div className="relative w-full h-full" data-testid="viewport">
       <div ref={mountRef} className="w-full h-full" />
+      {webglError && (
+        <div className="absolute inset-0 flex items-center justify-center p-6 text-center" style={{ background: 'var(--panel)' }}>
+          <div>
+            <p className="text-[13px] mb-1">3D-просмотр недоступен в этом окружении</p>
+            <p className="mcp-hint">Видеокарта или WebGL не найдены. Редактирование сцены, анимации и MCP-панель работают как обычно.</p>
+          </div>
+        </div>
+      )}
       <div className="absolute top-2 left-2 flex gap-1 pointer-events-none">
         <span className="mcp-badge">{fps} {t(lang, 'fps')}</span>
         <span className="mcp-badge">{stats.objects} {t(lang, 'objects')}</span>
