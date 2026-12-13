@@ -1,0 +1,28 @@
+{
+  "name": "@mcp3d/exporters",
+  "version": "0.1.0",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "lint": "tsc --noEmit -p tsconfig.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "three": "0.160.0",
+    "@mcp3d/editor-core": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "5.6.2",
+    "vitest": "2.1.3",
+    "@types/three": "0.160.0"
+  }
+}

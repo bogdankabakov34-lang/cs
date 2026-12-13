@@ -1,0 +1,89 @@
+# Архитектура MCP3D
+
+## Обзор
+
+```
+┌────────────────────────── apps/desktop (Electron) ──────────────────────────┐
+│ main process: окно, диалоги файлов, safeStorage, McpManager (stdio/SSE/HTTP) │
+│      ▲ contextBridge (preload, contextIsolation: true, sandbox: true)        │
+│ renderer (React + Vite): App → Viewport / Outliner / Inspector / Timeline    │
+│                                    └→ MCP-панель (remote через SDK)          │
+└──────────────────────────────┬──────────────────────────────────────────────┘
+                               │
+ packages/editor-core  packages/exporters  packages/mcp-client  packages/ui
+```
+
+## Пакеты монорепозитория
+
+| Пакет | Ответственность |
+| --- | --- |
+| `@mcp3d/editor-core` | Типы `Project/SceneObject/Keyframe/AnimationClip`, Zustand-store, история (снапшоты, лимит 50), сэмплирование анимации, валидация проекта |
+| `@mcp3d/mcp-client` | Обёртка официального `@modelcontextprotocol/sdk`: `connectStdio`, `connectRemote` (SSE/Streamable HTTP), `decidePermission`, `safeCallTool`, `withTimeout`, `McpLog` |
+| `@mcp3d/exporters` | Построение `THREE.Object3D` из данных проекта, экспорт GLB/GLTF/OBJ/STL, импорт с объединением геометрии, валидация файлов |
+| `@mcp3d/ui` | Переиспользуемые компоненты (Button, Panel, Modal, Slider, Vec3Fields, ProgressBar, Toast…) |
+| `@mcp3d/desktop` | Electron main/preload + React renderer |
+| `examples/mcp-server` | Демонстрационный stdio-сервер на официальном SDK |
+
+## Ключевые решения и обоснование
+
+**Почему Zustand, а не Redux.** Мало boilerplate, store живёт вне React — это важно: цикл рендера Three.js
+читает состояние через `useEditorStore.getState()` без ре-рендеров React (60 FPS), а UI подписывается точечно.
+
+**Почему undo/redo снапшотами.** Проект — небольшой JSON (даже 500 объектов — единицы мегабайт).
+Снапшоты дают корректный undo для любых операций (материал, иерархия, ключи) без реализации обратных команд.
+Лимит 50 шагов; клонирование через `JSON.parse(JSON.stringify())`.
+
+**Синхронизация сцены.** Объекты в сторе иммутабельны, поэтому Viewport сравнивает ссылки:
+создаёт/удаляет узлы только для новых объектов, а трансформы и материалы применяет к уже существующим.
+Gizmo на `objectChange` пишет обратно в стор; перед началом перетаскивания пушится история.
+
+**Анимация.** Ключи хранятся «в плоскости проекта» (objectId + property + time + value + interpolation).
+`sampleClip` интерполирует position/rotation/scale (lerp + easing), Viewport применяет позу каждый кадр,
+при скраббинге — вне playback. Экспорт строит `THREE.AnimationClip`: rotation конвертируется в кватернионы.
+
+**Сборка main-процесса.** `esbuild` собирает `main.ts`, `preload.ts` и `mcpManager.ts` в CJS-бандлы
+(итог — `apps/desktop/dist/main/{main,preload}.js`). Внешними оставлены `electron` и ESM-пакеты MCP:
+native `import()` сохраняется, поэтому SDK грузится корректно. Renderer работает через IPC (`mcp:connect`, `mcp:callTool`, …).
+В браузере (Vite dev) доступны только удалённые транспорты — `connectRemote` вызывает тот же SDK напрямую;
+для stdio панель показывает понятное объяснение вместо падения.
+
+**Безопасность MCP.** `decidePermission` возвращает allow/confirm/deny по списку `autoApproveTools`.
+`safeCallTool` (пакет) и `McpManager.callTool` (main) отказывают в вызове без `confirmed: true`.
+Таймаут на вызов, ошибки конвертируются в строки, логи ограничены 200 записями.
+
+**Секреты.** `safeStorage.encryptString` (macOS Keychain / Windows DPAPI / libsecret на Linux) с фолбэком на память.
+Токен не попадает в `.mcp3d.json`.
+
+**Ошибки.** `ErrorBoundary` вокруг приложения: пользователь видит сообщение и кнопку перезагрузки, а не stack trace.
+Импорт/экспорт обёрнуты в try/catch с человекочитаемыми сообщениями и оверлеем прогресса.
+
+**i18n.** Плоский словарь `ru`/`en` с типом `DictKey` — компилятор ловит опечатки и отсутствующие ключи.
+Добавление языка = добавить объект в `dict`.
+
+**Темы.** CSS-переменные на `:root` и `[data-theme='light']`; компоненты используют `var(--panel)` и т.п.,
+Tailwind — для раскладки. Переключение мгновенное, без перезагрузки.
+
+## Поток данных (пример: экспорт)
+
+1. Пользователь выбирает формат → `exportSceneDetailed(objects, {format, animations, selectedId})`.
+2. Пакет строит `THREE.Scene` (+ иерархию), конвертирует клипы в `AnimationClip`.
+3. GLTFExporter возвращает `ArrayBuffer` (GLB) или JSON-строку (glTF).
+4. Electron: base64 → IPC → `showSaveDialog` → запись файла. Браузер: `Blob` + download.
+
+## Производительность
+
+- Один `requestAnimationFrame`, `pixelRatio ≤ 2`, damping-орбита, инкрементальная синхронизация узлов.
+- FPS и число вершин показаны во вьюпорте — видно деградацию на 500+ объектах.
+- Импорт/экспорт асинхронные, UI показывает прогресс; тяжёлого блокирующего парсинга в главном потоке нет
+  (объёмные файлы ограничены 200 МБ и валидируются до чтения).
+
+## Тестирование
+
+- `editor-core` — 23 теста: store, история, иерархия с защитой от циклов, ключи, easing, валидация проекта.
+- `exporters` — 17 тестов: реальный GLB/glTF/OBJ/STL экспорт, импорт OBJ/STL, битые файлы.
+- `mcp-client` — 11 тестов, включая **интеграционный запуск демо-сервера по stdio** и отказ без подтверждения.
+- `desktop` — 29 тестов: 24 jsdom-теста UI (примитивы, инспектор, undo/redo, подтверждение удаления,
+  двухкадровая анимация, play/pause, интерполяция, экспорт-диалог, темы, язык, MCP-панель) и 5 интеграционных
+  тестов **собранного бандла main-процесса** с настоящим stdio-сервером (connect → отказ без подтверждения → вызов).
+- `e2e` — 6 Playwright-сценариев (редактор, undo/redo, анимация, автосохранение, MCP, ошибка импорта);
+  требуют установленного Chromium.

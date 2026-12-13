@@ -1,0 +1,18 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "dist/renderer",
+    "noEmit": true,
+    "types": [
+      "vitest/globals",
+      "@testing-library/jest-dom"
+    ]
+  },
+  "include": [
+    "src/renderer",
+    "src/shared",
+    "src/test",
+    "vite.config.ts",
+    "vitest.config.ts"
+  ]
+}

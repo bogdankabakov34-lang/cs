@@ -1,15 +1,27 @@
 {
-  "name": "social-network",
-  "version": "1.0.0",
-  "description": "Простая соцсеть с друзьями и постами",
-  "main": "server.js",
+  "name": "mcp3d",
+  "version": "0.1.0",
+  "private": true,
+  "description": "3D-\u0440\u0435\u0434\u0430\u043a\u0442\u043e\u0440 \u0434\u043b\u044f \u043d\u043e\u0432\u0438\u0447\u043a\u043e\u0432 \u0441 MCP-\u0438\u043d\u0442\u0435\u0433\u0440\u0430\u0446\u0438\u0435\u0439",
+  "packageManager": "pnpm@9.12.0",
   "scripts": {
-    "start": "node server.js"
+    "dev": "pnpm --filter @mcp3d/desktop dev",
+    "build": "pnpm -r build",
+    "lint": "pnpm -r lint",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "test:e2e": "pnpm --filter @mcp3d/desktop test:e2e",
+    "dev:electron": "pnpm --filter @mcp3d/desktop build:main && concurrently -k \"pnpm dev\" \"wait-on http://localhost:5173 && cross-env NODE_ENV=development electron apps/desktop\"",
+    "start": "pnpm build && electron apps/desktop",
+    "clean": "rm -rf node_modules packages/*/dist apps/desktop/dist dist"
   },
-  "dependencies": {
-    "express": "^4.18.2",
-    "sqlite3": "^5.1.6",
-    "bcrypt": "^5.1.1",
-    "express-session": "^1.17.3"
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "concurrently": "9.1.0",
+    "cross-env": "7.0.3",
+    "wait-on": "7.2.0",
+    "electron": "31.7.5"
   }
 }
