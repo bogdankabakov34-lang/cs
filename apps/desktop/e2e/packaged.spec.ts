@@ -14,6 +14,7 @@ test('собранный интерфейс запускается через fi
   page.on('console', msg => { if (msg.type() === 'error') consoleErrors.push(msg.text()); });
   page.on('pageerror', err => consoleErrors.push(err.message));
 
+  page.on('requestfailed', r => consoleErrors.push(`REQFAIL ${r.url()} ${r.failure()?.errorText}`));
   await page.goto(pathToFileURL(htmlPath).href);
 
   // На file:// localStorage может быть недоступен, поэтому онбординг пропускаем кликом.
@@ -21,7 +22,16 @@ test('собранный интерфейс запускается через fi
   if (await skip.isVisible().catch(() => false)) await skip.click();
 
   // Главное: интерфейс отрисован, а не пустое окно
-  await expect(page.getByTestId('app')).toBeVisible({ timeout: 20_000 });
+  try {
+    await expect(page.getByTestId('app')).toBeVisible({ timeout: 20_000 });
+  } catch (err) {
+    const diag = await page.evaluate(() => ({
+      url: location.href,
+      html: document.documentElement.outerHTML.slice(0, 400),
+      rootLen: (document.getElementById('root')?.innerHTML ?? '').length,
+    }));
+    throw new Error(`UI не отрисован. diag=${JSON.stringify(diag)} console=${JSON.stringify(consoleErrors.slice(0, 6))}`);
+  }
   await expect(page.getByText('Сцена пуста')).toBeVisible();
 
   // Панели редактора на месте
