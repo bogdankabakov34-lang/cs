@@ -4,6 +4,28 @@
 настройки материалов и света, ключевой анимации с экспортом в GLB, а также подключения **MCP-серверов**
 (локальных по stdio и удалённых по SSE/HTTP) с безопасным вызовом инструментов.
 
+## Готовое приложение
+
+| Платформа | Ссылка |
+| --- | --- |
+| Windows x64 (установщик `.exe`, 81 МБ) | https://github.com/bogdankabakov34-lang/cs/releases/download/v1.0.0/MCP3D-1.0.0-Windows-x64.exe |
+| Linux x64 (AppImage, 111 МБ) | https://github.com/bogdankabakov34-lang/cs/releases/download/v1.0.0/MCP3D-1.0.0-Linux-x86_64.AppImage |
+| SHA256 | https://github.com/bogdankabakov34-lang/cs/releases/download/v1.0.0/SHA256SUMS.txt |
+
+```text
+43aa863a4725cd6ee57c5c5cb6fa2e93af33ee0b5c6133cbf54f7dd52113fc8d  MCP3D-1.0.0-Windows-x64.exe
+ae772a9d06bdd19bc903aad8df5d10d8579526530d76626212005fdeef39dc33  MCP3D-1.0.0-Linux-x86_64.AppImage
+```
+
+Установка Windows: скачать `.exe` → запустить → выбрать папку → готово (ярлык на рабочем столе).
+
+Инсталлятор подписан не будет (самоподпись) — Windows может показать предупреждение SmartScreen:
+«Подробнее» → «Выполнить в любом случае». Контрольные суммы `SHA256SUMS.txt` лежат в том же релизе.
+Сборка: workflow `Release` (тег `v*`), `electron-builder` + NSIS.
+
+Демо MCP-сервер входит в пакет (`resources/examples/mcp-server`), поэтому кнопка «Добавить демо-сервер»
+работает сразу после установки, **без Node.js на компьютере**.
+
 ## Быстрый старт (≈ 5 минут)
 
 Требования: **Node.js ≥ 20**, **pnpm 9** (`corepack enable` включит нужную версию автоматически).
@@ -75,10 +97,12 @@ node examples/mcp-server/dist/index.js     # stdio, инструменты creat
 ```bash
 pnpm lint         # строгая проверка типов во всех пакетах
 pnpm typecheck    # то же, отдельной командой
-pnpm test         # Vitest: 80 unit/integration-тестов (включая реальный stdio MCP-сервер)
+pnpm test         # Vitest: 84 unit/integration-теста (включая реальный stdio MCP-сервер)
 pnpm build        # tsc + Vite + Electron main
 pnpm test:e2e     # Playwright (нужен `pnpm --filter @mcp3d/desktop exec playwright install chromium`)
 pnpm start        # сборка + запуск Electron
+pnpm --filter @mcp3d/desktop dist:win    # NSIS-инсталлятор Windows (.exe)
+pnpm --filter @mcp3d/desktop dist:linux  # AppImage
 ```
 
 ## Структура

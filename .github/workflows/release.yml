@@ -1,0 +1,112 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    name: Windows x64 installer
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: corepack enable
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Build packages, renderer, main and demo MCP server
+        run: pnpm build
+
+      - name: Smoke test demo MCP server
+        shell: bash
+        run: node examples/mcp-server/dist/index.js --selftest
+
+      - name: Package NSIS installer (.exe)
+        shell: bash
+        working-directory: apps/desktop
+        run: |
+          set +e
+          pnpm exec electron-builder --config electron-builder.config.js --win nsis --x64 --publish never 2>&1 | tee builder.log
+          status=${PIPESTATUS[0]}
+          if [ $status -ne 0 ]; then
+            # Ошибки выводим аннотациями: они доступны даже там, где логи CI закрыты.
+            grep -iE "error|cannot|failed|⨯|ERR_" builder.log | tail -n 15 | while IFS= read -r line; do
+              echo "::error::${line}"
+            done
+          fi
+          exit $status
+
+      - name: Checksums
+        shell: bash
+        run: |
+          cd apps/desktop/release
+          ls -lh
+          sha256sum ./*.exe > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: MCP3D-Windows-x64
+          path: |
+            apps/desktop/release/*.exe
+            apps/desktop/release/*.blockmap
+            apps/desktop/release/SHA256SUMS.txt
+          retention-days: 30
+
+      # Прямая ссылка на скачивание: ассет публичного GitHub Release (без авторизации).
+      - name: Publish to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            apps/desktop/release/*.exe
+            apps/desktop/release/SHA256SUMS.txt
+          generate_release_notes: true
+
+  linux:
+    name: Linux x64 AppImage
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: corepack enable
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - name: Package AppImage
+        shell: bash
+        working-directory: apps/desktop
+        run: |
+          set +e
+          pnpm exec electron-builder --config electron-builder.config.js --linux AppImage --publish never 2>&1 | tee builder.log
+          status=${PIPESTATUS[0]}
+          if [ $status -ne 0 ]; then
+            grep -iE "error|cannot|failed|⨯|ERR_" builder.log | tail -n 15 | while IFS= read -r line; do
+              echo "::error::${line}"
+            done
+          fi
+          exit $status
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: MCP3D-Linux-x64
+          path: apps/desktop/release/*.AppImage
+          retention-days: 30
+      - name: Publish to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: apps/desktop/release/*.AppImage
+          generate_release_notes: true

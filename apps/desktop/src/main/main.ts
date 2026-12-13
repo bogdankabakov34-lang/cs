@@ -1,8 +1,10 @@
 import { app, BrowserWindow, ipcMain, dialog, safeStorage, shell } from 'electron';
 import path from 'node:path';
 import fs from 'node:fs/promises';
+import fsSync from 'node:fs';
 import { IPC } from '../shared/ipc.js';
 import { McpManager } from './mcpManager.js';
+import { resolveDemoServer } from './demoServer.js';
 import type { McpServerConfig } from '@mcp3d/mcp-client';
 
 const isDev = process.env.NODE_ENV === 'development' || !app.isPackaged;
@@ -20,7 +22,7 @@ function createWindow(): void {
   });
   win.once('ready-to-show', () => win?.show());
   if (isDev) void win.loadURL(process.env.VITE_DEV_SERVER_URL ?? 'http://localhost:5173');
-  else void win.loadFile(path.join(mainDir, '../renderer/index.html'));
+  else void win.loadFile(path.join(mainDir, '..', 'renderer', 'index.html'));
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:\/\//.test(url)) void shell.openExternal(url); return { action: 'deny' }; });
   win.on('closed', () => { win = null; });
 }
@@ -71,7 +73,10 @@ function registerIpc(): void {
   ipcMain.handle(IPC.autosaveSave, async (_e, data: string) => { await fs.writeFile(autosavePath(), data, 'utf-8'); return true; });
   ipcMain.handle(IPC.autosaveLoad, async () => { try { return await fs.readFile(autosavePath(), 'utf-8'); } catch { return null; } });
 
-  ipcMain.handle(IPC.mcpConnect, async (_e, cfg: McpServerConfig) => mcp.connect(cfg));
+  ipcMain.handle(IPC.mcpConnect, async (_e, cfg: McpServerConfig) => {
+    const resolved = resolveDemoServer(cfg, { resourcesPath: process.resourcesPath, execPath: process.execPath, cwd: process.cwd() });
+    return mcp.connect(resolved);
+  });
   ipcMain.handle(IPC.mcpDisconnect, async (_e, serverId: string) => mcp.disconnect(serverId));
   ipcMain.handle(IPC.mcpCallTool, async (_e, req: { serverId: string; tool: string; args: Record<string, unknown>; confirmed: boolean }) => mcp.callTool(req));
   ipcMain.handle(IPC.mcpLog, async () => mcp.logs());

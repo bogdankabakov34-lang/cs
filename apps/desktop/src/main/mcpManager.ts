@@ -1,6 +1,7 @@
 /**
  * Менеджер MCP-подключений в main-процессе.
- * Тяжёлый SDK грузится динамическим импортом (пакет ESM, main собран в CJS).
+ * Тяжёлый SDK грузится динамическим import() (пакет ESM, main собран в CJS; в упакованном
+ * приложении esbuild разворачивает его в код, чтобы SDK не зависел от node_modules внутри asar).
  */
 import type { McpConnection, McpServerConfig, McpTool, McpResource, McpPrompt } from '@mcp3d/mcp-client';
 
@@ -20,6 +21,7 @@ export class McpManager {
   private sessions = new Map<string, Session>();
   private modulePromise: Promise<McpModule> | null = null;
   private logLines: Array<{ time: string; serverId: string; kind: string; message: string }> = [];
+
   private log(serverId: string, kind: string, message: string): void {
     this.logLines = [...this.logLines.slice(-199), { time: new Date().toISOString(), serverId, kind, message }];
   }
@@ -27,16 +29,15 @@ export class McpManager {
   private load(): Promise<McpModule> {
     if (!this.modulePromise) {
       this.modulePromise = (async () => {
-        // ESM-пакет грузится нативным import(): бандл main собирается в CJS, но esbuild сохраняет import().
-        const core = await import('@mcp3d/mcp-client') as unknown as McpModule;
-        const stdio = await import('@mcp3d/mcp-client/stdio') as unknown as { connectStdio: McpModule['connectStdio'] };
-        return { ...core, connectStdio: stdio.connectStdio };
+        const core = await import('@mcp3d/mcp-client');
+        const stdio = await import('@mcp3d/mcp-client/stdio');
+        return { ...(core as unknown as McpModule), connectStdio: stdio.connectStdio };
       })();
     }
     return this.modulePromise;
   }
 
-  logs() { return this.logLines; }
+  logs(): Array<{ time: string; serverId: string; kind: string; message: string }> { return this.logLines; }
 
   async connect(config: McpServerConfig): Promise<{ ok: boolean; tools: McpTool[]; resources: McpResource[]; prompts: McpPrompt[]; error?: string }> {
     try {
@@ -44,9 +45,7 @@ export class McpManager {
       const errors = mod.validateServerConfig(config);
       if (errors.length) return { ok: false, tools: [], resources: [], prompts: [], error: errors.join('; ') };
       await this.disconnect(config.id);
-      const conn = config.transport === 'stdio'
-        ? await mod.connectStdio!(config)
-        : await mod.connectRemote!(config);
+      const conn = config.transport === 'stdio' ? await mod.connectStdio!(config) : await mod.connectRemote!(config);
       this.sessions.set(config.id, { config, conn });
       const [tools, resources, prompts] = await Promise.all([conn.listTools(), conn.listResources(), conn.listPrompts()]);
       this.log(config.id, 'connect', `Подключено: ${config.name} (${config.transport}), tools: ${tools.length}`);
