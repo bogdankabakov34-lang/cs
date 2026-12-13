@@ -1,0 +1,12 @@
+node_modules
+dist
+build
+out
+*.log
+.DS_Store
+database.sqlite
+legacy/database.sqlite
+.env
+test-results
+playwright-report
+*.tsbuildinfo
