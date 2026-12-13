@@ -224,6 +224,15 @@ export default function App(): JSX.Element {
     notify('Новый проект создан');
   }, [dirty, lang, notify]);
 
+  // Действия нативного меню (Файл → Открыть/Сохранить)
+  useEffect(() => {
+    const unsubscribe = window.mcp3d?.onMenuAction?.(action => {
+      if (action === 'open') void openProject();
+      if (action === 'save') void saveProject();
+    });
+    return unsubscribe;
+  }, [openProject, saveProject]);
+
   // Горячие клавиши
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

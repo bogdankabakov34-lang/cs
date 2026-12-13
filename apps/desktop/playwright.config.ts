@@ -12,7 +12,19 @@ export default defineConfig({
   use: { baseURL: 'http://localhost:5173', trace: 'retain-on-failure', screenshot: 'only-on-failure' },
   projects: [
     {
+      // Тот же движок, но интерфейс открывается по file:// — ровно как в Electron.
+      // Это ловит поломки путей к ассетам и блокировку ES-модулей на file://.
+      name: 'packaged',
+      testMatch: /packaged\.spec\.ts/,
+      use: {
+        ...devices['Desktop Chrome'],
+        baseURL: undefined,
+        launchOptions: { args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox', '--allow-file-access-from-files'] },
+      },
+    },
+    {
       name: 'chromium',
+      testIgnore: /packaged\.spec\.ts/,
       use: {
         ...devices['Desktop Chrome'],
         launchOptions: { args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'] },

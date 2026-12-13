@@ -21,6 +21,7 @@ export interface Mcp3dApi {
   mcpDisconnect(serverId: string): Promise<{ ok: boolean }>;
   mcpCallTool(req: { serverId: string; tool: string; args: Record<string, unknown>; confirmed: boolean }): Promise<McpCallResult>;
   mcpLog(): Promise<Array<{ time: string; serverId: string; kind: string; message: string }>>;
+  onMenuAction?(handler: (action: 'open' | 'save') => void): () => void;
 }
 declare global {
   interface Window { mcp3d?: Mcp3dApi; }

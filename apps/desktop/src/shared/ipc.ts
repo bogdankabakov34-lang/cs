@@ -15,5 +15,7 @@ export const IPC = {
   secretGet: 'secret:get',
   autosaveLoad: 'autosave:load',
   autosaveSave: 'autosave:save',
+  menuOpenProject: 'menu:open-project',
+  menuSaveProject: 'menu:save-project',
 } as const;
 export interface McpServerPayload { id: string; name: string; transport: 'stdio' | 'sse' | 'http'; command?: string; args?: string[]; url?: string; env?: Record<string, string>; autoApproveTools: string[]; timeoutMs: number; enabled: boolean; }
