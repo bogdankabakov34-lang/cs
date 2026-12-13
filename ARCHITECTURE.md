@@ -96,7 +96,8 @@ Electron открывает `dist/renderer/index.html` по протоколу `
 
 - `base: './'` — все ссылки в `index.html` относительные;
 - `rollupOptions.output.format: 'iife'` + `inlineDynamicImports` — один самодостаточный бандл `assets/app.js`;
-- плагин `mcp3d-classic-script` снимает `type="module"` и `crossorigin` с тега скрипта;
+- плагин `mcp3d-classic-script` снимает `type="module"` и `crossorigin` с тега скрипта и ставит `defer`
+  (классический скрипт в `<head>` без `defer` выполняется до появления `#root`);
 - на `file://` обращение к `localStorage` бросает `SecurityError`, поэтому весь рендерер использует
   `safeStorage` (`src/renderer/storage.ts`) с фолбэком в память — иначе приложение падало до отрисовки;
 - в `index.html` остаётся фолбэк: если за 8 секунд интерфейс не смонтировался, показывается

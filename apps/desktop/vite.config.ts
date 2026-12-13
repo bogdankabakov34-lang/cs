@@ -6,16 +6,23 @@ const repo = path.resolve(__dirname, '../..');
 
 /**
  * Electron грузит интерфейс через file://, где Chromium блокирует <script type="module">
- * (CORS для ES-модулей). Поэтому сборка делает один классический IIFE-бандл и снимает
- * атрибут type="module" — иначе пользователь видит пустое окно.
+ * (CORS для ES-модулей). Поэтому сборка делает один классический IIFE-бандл: снимаем
+ * type="module" и обязательно ставим defer — без него скрипт в <head> выполнится до
+ * появления #root и React упадёт с «Root element not found».
  */
 function classicScriptForFileProtocol(): Plugin {
   return {
     name: 'mcp3d-classic-script',
     apply: 'build',
     enforce: 'post',
-    transformIndexHtml(html) {
-      return html.replace(/\s+type="module"/g, '').replace(/\s+crossorigin(?=[\s>])/g, '');
+    transformIndexHtml(html: string) {
+      return html.replace(/<script([^>]*?)>/g, (tag, attrs: string) => {
+        if (!/\ssrc=/.test(attrs)) return tag;
+        const cleaned = attrs
+          .replace(/\s+type="module"/g, '')
+          .replace(/\s+crossorigin(?=[\s>]|$)/g, '');
+        return `<script${cleaned}${/\sdefer(\s|$)/.test(cleaned) ? '' : ' defer'}>`;
+      });
     },
   };
 }

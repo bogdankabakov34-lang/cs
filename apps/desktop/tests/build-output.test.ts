@@ -26,6 +26,8 @@ describe.skipIf(!built)('собранное приложение', () => {
   it('сборка не использует ES-модули и динамические импорты (их блокирует file://)', () => {
     // Chromium блокирует <script type="module"> через file:// из-за CORS.
     expect(html).not.toMatch(/<script[^>]+type="module"/);
+    // Без defer классический скрипт в <head> выполнится до появления #root
+    expect(html).toMatch(/<script[^>]+defer[^>]*>/);
     const appJs = path.join(rendererDir, 'assets/app.js');
     expect(fs.existsSync(appJs)).toBe(true);
     const bundle = fs.readFileSync(appJs, 'utf-8');
