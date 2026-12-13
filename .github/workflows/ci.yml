@@ -8,9 +8,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 9
+      # Версия pnpm берётся из package.json → packageManager (pnpm@9.12.0).
+      # corepack/pnpm action без явной версии избегает рассинхрона версий.
+      - run: corepack enable
       - uses: actions/setup-node@v4
         with:
           node-version: 20
@@ -29,14 +29,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 9
+      - run: corepack enable
       - uses: actions/setup-node@v4
         with:
           node-version: 20
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @mcp3d/desktop exec playwright install --with-deps chromium
+      - name: Install Chromium
+        run: pnpm --filter @mcp3d/desktop exec playwright install --with-deps chromium
       - name: E2E
         run: pnpm test:e2e
