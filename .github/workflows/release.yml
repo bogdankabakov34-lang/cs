@@ -31,8 +31,19 @@ jobs:
         run: node examples/mcp-server/dist/index.js --selftest
 
       - name: Package NSIS installer (.exe)
+        shell: bash
         working-directory: apps/desktop
-        run: pnpm exec electron-builder --win nsis --x64 --publish never
+        run: |
+          set +e
+          pnpm exec electron-builder --win nsis --x64 --publish never 2>&1 | tee builder.log
+          status=${PIPESTATUS[0]}
+          if [ $status -ne 0 ]; then
+            # Ошибки выводим аннотациями: они доступны даже там, где логи CI закрыты.
+            grep -iE "error|cannot|failed|⨯|ERR_" builder.log | tail -n 15 | while IFS= read -r line; do
+              echo "::error::${line}"
+            done
+          fi
+          exit $status
 
       - name: Checksums
         shell: bash
@@ -75,8 +86,18 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
       - name: Package AppImage
+        shell: bash
         working-directory: apps/desktop
-        run: pnpm exec electron-builder --linux AppImage --publish never
+        run: |
+          set +e
+          pnpm exec electron-builder --linux AppImage --publish never 2>&1 | tee builder.log
+          status=${PIPESTATUS[0]}
+          if [ $status -ne 0 ]; then
+            grep -iE "error|cannot|failed|⨯|ERR_" builder.log | tail -n 15 | while IFS= read -r line; do
+              echo "::error::${line}"
+            done
+          fi
+          exit $status
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:

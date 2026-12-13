@@ -75,6 +75,18 @@ Tailwind — для раскладки. Переключение мгновен�
 3. GLTFExporter возвращает `ArrayBuffer` (GLB) или JSON-строку (glTF).
 4. Electron: base64 → IPC → `showSaveDialog` → запись файла. Браузер: `Blob` + download.
 
+## Упаковка приложения
+
+`electron-builder` (конфиг `apps/desktop/electron-builder.config.js`):
+
+- в `app.asar` попадает только `dist/**` — main-процесс и MCP SDK уже в бандле esbuild, поэтому
+  `node_modules` внутри пакета не нужен (и не ломается на workspace-симлинках);
+- демо MCP-сервер кладётся в `extraResources`; `resolveDemoServer` подставляет путь к нему и запускает
+  его через `process.execPath` с `ELECTRON_RUN_AS_NODE=1` — работает без установленного Node.js;
+- артефакты: NSIS `.exe` (Windows x64), AppImage (Linux), dmg (macOS);
+- `.github/workflows/release.yml` на тег `v*` собирает пакеты и публикует ассеты в GitHub Release —
+  это и есть прямые ссылки на скачивание.
+
 ## Производительность
 
 - Один `requestAnimationFrame`, `pixelRatio ≤ 2`, damping-орбита, инкрементальная синхронизация узлов.

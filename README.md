@@ -4,6 +4,20 @@
 настройки материалов и света, ключевой анимации с экспортом в GLB, а также подключения **MCP-серверов**
 (локальных по stdio и удалённых по SSE/HTTP) с безопасным вызовом инструментов.
 
+## Готовое приложение
+
+| Платформа | Ссылка |
+| --- | --- |
+| Windows x64 (установщик `.exe`) | [Releases → MCP3D-1.0.0-Windows-x64.exe](https://github.com/bogdankabakov34-lang/cs/releases/latest) |
+| Linux x64 (AppImage) | [Releases → MCP3D-1.0.0-Linux-x64.AppImage](https://github.com/bogdankabakov34-lang/cs/releases/latest) |
+
+Инсталлятор подписан не будет (самоподпись) — Windows может показать предупреждение SmartScreen:
+«Подробнее» → «Выполнить в любом случае». Контрольные суммы `SHA256SUMS.txt` лежат в том же релизе.
+Сборка: workflow `Release` (тег `v*`), `electron-builder` + NSIS.
+
+Демо MCP-сервер входит в пакет (`resources/examples/mcp-server`), поэтому кнопка «Добавить демо-сервер»
+работает сразу после установки, **без Node.js на компьютере**.
+
 ## Быстрый старт (≈ 5 минут)
 
 Требования: **Node.js ≥ 20**, **pnpm 9** (`corepack enable` включит нужную версию автоматически).
@@ -75,10 +89,12 @@ node examples/mcp-server/dist/index.js     # stdio, инструменты creat
 ```bash
 pnpm lint         # строгая проверка типов во всех пакетах
 pnpm typecheck    # то же, отдельной командой
-pnpm test         # Vitest: 80 unit/integration-тестов (включая реальный stdio MCP-сервер)
+pnpm test         # Vitest: 84 unit/integration-теста (включая реальный stdio MCP-сервер)
 pnpm build        # tsc + Vite + Electron main
 pnpm test:e2e     # Playwright (нужен `pnpm --filter @mcp3d/desktop exec playwright install chromium`)
 pnpm start        # сборка + запуск Electron
+pnpm --filter @mcp3d/desktop dist:win    # NSIS-инсталлятор Windows (.exe)
+pnpm --filter @mcp3d/desktop dist:linux  # AppImage
 ```
 
 ## Структура
