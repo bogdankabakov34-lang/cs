@@ -32,6 +32,8 @@ export interface SceneObject {
   meshData?: MeshData;
   parentId?: string;
   geometryParams?: Record<string, number>;
+  /** Неразрушающие деформации вдоль локальной оси Y; twist в градусах. */
+  deformation?: { twist: number; taper: number };
 }
 
 export interface Keyframe {

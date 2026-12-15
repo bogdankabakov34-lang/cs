@@ -1,4 +1,15 @@
 import type { Project, SceneObject } from './types.js';
+import { shapeFields, deformationFields, isPrimitiveKind, type ShapeField } from './geometry.js';
+
+function validShapeRecord(value: unknown, fields: ShapeField[]): boolean {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  return Object.entries(value).every(([key, v]) => {
+    const field = fields.find(f => f.key === key);
+    return typeof v === 'number' && Number.isFinite(v) && (!field ||
+      (v >= field.min && v <= field.max && (field.step !== 1 || Number.isInteger(v))));
+  });
+}
+
 export function validateProject(p: unknown): { ok: boolean; errors: string[]; project?: Project } {
   const errors: string[] = [];
   if (!p || typeof p !== 'object') return { ok: false, errors: ['Проект не является объектом'] };
@@ -13,6 +24,12 @@ export function validateProject(p: unknown): { ok: boolean; errors: string[]; pr
       ids.add(o.id);
       for (const v of [o.position, o.rotation, o.scale]) {
         if (!v || !Number.isFinite(v.x + v.y + v.z)) errors.push(`Некорректный transform у ${o.name}`);
+      }
+      if (o.geometryParams !== undefined && !validShapeRecord(o.geometryParams, isPrimitiveKind(o.kind) ? shapeFields[o.kind] : [])) {
+        errors.push(`Некорректные параметры формы у ${o.name}`);
+      }
+      if (o.deformation !== undefined && !validShapeRecord(o.deformation, deformationFields)) {
+        errors.push(`Некорректная деформация у ${o.name}`);
       }
       if (o.material) {
         if (o.material.metalness < 0 || o.material.metalness > 1) errors.push(`metalness вне [0,1] у ${o.name}`);

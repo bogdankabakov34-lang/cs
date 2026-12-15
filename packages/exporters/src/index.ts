@@ -8,6 +8,9 @@ import { STLLoader } from 'three/examples/jsm/loaders/STLLoader.js';
 import type { SceneObject, AnimationClip, MeshData, LightKind, MaterialProps } from '@mcp3d/editor-core';
 import { defaultMaterial, uid } from '@mcp3d/editor-core';
 
+import { buildObjectGeometry } from './geometry.js';
+export { buildObjectGeometry, disposeObjectMesh } from './geometry.js';
+
 export type ExportFormat = 'glb' | 'gltf' | 'obj' | 'stl';
 export const IMPORT_FORMATS = ['glb', 'gltf', 'obj', 'stl'] as const;
 export const EXPORT_FORMATS = ['glb', 'gltf', 'obj', 'stl'] as const;
@@ -35,15 +38,6 @@ export function buildLight(kind: LightKind, intensity: number, color: string): T
   return new THREE.PointLight(color, intensity, 0, 2);
 }
 
-function meshFromData(data: MeshData, material: THREE.Material): THREE.Mesh {
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(data.positions, 3));
-  if (data.normals?.length === data.positions.length) geo.setAttribute('normal', new THREE.Float32BufferAttribute(data.normals, 3));
-  if (data.indices.length) geo.setIndex(data.indices);
-  if (!data.normals?.length) geo.computeVertexNormals();
-  return new THREE.Mesh(geo, material);
-}
-
 /** Собирает иерархию без циклических связей; возвращает добавленные корневые узлы. */
 export function attachObjectsToScene(scene: THREE.Object3D, objects: SceneObject[]): void {
   const built = new Map<string, THREE.Object3D>();
@@ -65,15 +59,7 @@ export function buildThreeObject(obj: SceneObject): THREE.Object3D {
       color: obj.material.color, metalness: obj.material.metalness, roughness: obj.material.roughness,
       transparent: obj.material.transparent, opacity: obj.material.opacity, side: THREE.DoubleSide,
     });
-    if (obj.meshData) node = meshFromData(obj.meshData, mat);
-    else switch (obj.kind) {
-      case 'box': node = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), mat); break;
-      case 'sphere': node = new THREE.Mesh(new THREE.SphereGeometry(0.5, 32, 16), mat); break;
-      case 'cylinder': node = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 1, 32), mat); break;
-      case 'plane': node = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat); break;
-      case 'cone': node = new THREE.Mesh(new THREE.ConeGeometry(0.5, 1, 32), mat); break;
-      default: node = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), mat);
-    }
+    node = new THREE.Mesh(buildObjectGeometry(obj), mat);
   }
   node.name = obj.name;
   node.position.set(obj.position.x, obj.position.y, obj.position.z);

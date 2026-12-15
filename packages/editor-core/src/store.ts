@@ -2,6 +2,8 @@ import { create } from 'zustand';
 import type { Project, SceneObject, Vec3, MaterialProps, PrimitiveKind, LightKind, AnimationClip, Keyframe, Interpolation, TransformProperty } from './types.js';
 import { defaultProject, defaultMaterial, uid } from './types.js';
 
+import { canEditShape, isPrimitiveKind, normalizedGeometryParams, normalizedDeformation, type Deformation } from './geometry.js';
+
 interface HistoryEntry { label: string; project: Project; }
 interface EditorState {
   project: Project;
@@ -22,6 +24,9 @@ interface EditorState {
   duplicateObject: (id: string) => void;
   renameObject: (id: string, name: string) => void;
   setTransform: (id: string, prop: TransformProperty, value: Vec3) => void;
+  setGeometryParams: (id: string, patch: Record<string, number>) => void;
+  setDeformation: (id: string, patch: Partial<Deformation>) => void;
+  resetShape: (id: string) => void;
   setMaterial: (id: string, patch: Partial<MaterialProps>) => void;
   setVisible: (id: string, visible: boolean) => void;
   select: (id: string | null) => void;
@@ -86,6 +91,30 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   },
   renameObject: (id, name) => { get().pushHistory('Переименовать'); set((s) => ({ project: { ...s.project, objects: s.project.objects.map(o => o.id === id ? { ...o, name } : o), updatedAt: new Date().toISOString() } })); },
   setTransform: (id, prop, value) => set((s) => ({ project: { ...s.project, objects: s.project.objects.map(o => o.id === id ? { ...o, [prop]: value } : o), updatedAt: new Date().toISOString() } })),
+  setGeometryParams: (id, patch) => {
+    const obj = get().project.objects.find(o => o.id === id);
+    if (!obj || obj.light || obj.meshData || !isPrimitiveKind(obj.kind)) return;
+    const before = normalizedGeometryParams(obj.kind, obj.geometryParams);
+    const params = normalizedGeometryParams(obj.kind, { ...before, ...patch });
+    if (JSON.stringify(params) === JSON.stringify(before)) return;
+    get().pushHistory('Изменить форму');
+    set(s => ({ project: { ...s.project, objects: s.project.objects.map(o => o.id === id ? { ...o, geometryParams: params } : o), updatedAt: new Date().toISOString() } }));
+  },
+  setDeformation: (id, patch) => {
+    const obj = get().project.objects.find(o => o.id === id);
+    if (!obj || !canEditShape(obj)) return;
+    const before = normalizedDeformation(obj.deformation);
+    const deformation = normalizedDeformation({ ...before, ...patch });
+    if (JSON.stringify(before) === JSON.stringify(deformation)) return;
+    get().pushHistory('Деформация');
+    set(s => ({ project: { ...s.project, objects: s.project.objects.map(o => o.id === id ? { ...o, deformation } : o), updatedAt: new Date().toISOString() } }));
+  },
+  resetShape: (id) => {
+    const obj = get().project.objects.find(o => o.id === id);
+    if (!obj || !canEditShape(obj) || (!obj.geometryParams && !obj.deformation)) return;
+    get().pushHistory('Сбросить форму');
+    set(s => ({ project: { ...s.project, objects: s.project.objects.map(o => o.id === id ? { ...o, geometryParams: undefined, deformation: undefined } : o), updatedAt: new Date().toISOString() } }));
+  },
   setMaterial: (id, patch) => set((s) => ({ project: { ...s.project, objects: s.project.objects.map(o => o.id === id ? { ...o, material: { ...o.material, ...patch } } : o), updatedAt: new Date().toISOString() } })),
   setVisible: (id, visible) => set((s) => ({ project: { ...s.project, objects: s.project.objects.map(o => o.id === id ? { ...o, visible } : o), updatedAt: new Date().toISOString() } })),
   select: (id) => set({ project: { ...get().project, selectedId: id } }),

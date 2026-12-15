@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { TransformControls } from 'three/examples/jsm/controls/TransformControls.js';
 import { useEditorStore, sampleClip, type SceneObject } from '@mcp3d/editor-core';
-import { buildThreeObject } from '@mcp3d/exporters';
+import { buildThreeObject, buildObjectGeometry, disposeObjectMesh } from '@mcp3d/exporters';
 import { t, type Lang } from '../i18n.js';
 
 const GIZMO: Record<'move' | 'rotate' | 'scale', 'translate' | 'rotate' | 'scale'> = { move: 'translate', rotate: 'rotate', scale: 'scale' };
@@ -159,6 +159,7 @@ export default function Viewport({ lang }: { lang: Lang }) {
       orbit.removeEventListener('end', persistCamera);
       orbit.dispose(); transform.dispose(); renderer.dispose();
       if (renderer.domElement.parentElement === mount) mount.removeChild(renderer.domElement);
+      scene.traverse(disposeObjectMesh);
       nodesRef.current.clear();
     };
   }, []);
@@ -167,7 +168,6 @@ export default function Viewport({ lang }: { lang: Lang }) {
   // достаточно, чтобы понять, что именно изменилось. Полная пересборка сцены не нужна.
   useEffect(() => {
     const syncedRefs = new Map<string, SceneObject>();
-    const statsRef = { objects: -1 };
 
     const applyNode = (node: THREE.Object3D, o: SceneObject, withTransform: boolean) => {
       if (withTransform) {
@@ -201,10 +201,13 @@ export default function Viewport({ lang }: { lang: Lang }) {
       const { objects, selectedId } = state.project;
       const alive = new Set(objects.map(o => o.id));
 
+      let geometryChanged = false;
       // удалить исчезнувшие
       for (const [id, node] of [...nodesRef.current]) {
         if (!alive.has(id)) {
           node.removeFromParent();
+          disposeObjectMesh(node);
+          geometryChanged = true;
           nodesRef.current.delete(id);
           syncedRefs.delete(id);
         }
@@ -214,12 +217,21 @@ export default function Viewport({ lang }: { lang: Lang }) {
         const prev = syncedRefs.get(o.id);
         if (!node || prev?.kind !== o.kind || prev?.light?.kind !== o.light?.kind) {
           node?.removeFromParent();
+          if (node) disposeObjectMesh(node);
           node = buildThreeObject(o);
+          geometryChanged = true;
           nodesRef.current.set(o.id, node);
           syncedRefs.set(o.id, o);
           continue;
         }
         if (prev === o) continue; // изменений нет
+        if (!o.light && (prev.geometryParams !== o.geometryParams || prev.deformation !== o.deformation || prev.meshData !== o.meshData)) {
+          const mesh = node as THREE.Mesh;
+          const geometry = buildObjectGeometry(o);
+          mesh.geometry.dispose();
+          mesh.geometry = geometry;
+          geometryChanged = true;
+        }
         const transformChanged = prev.position !== o.position || prev.rotation !== o.rotation || prev.scale !== o.scale;
         applyNode(node, o, transformChanged);
         syncedRefs.set(o.id, o);
@@ -257,15 +269,11 @@ export default function Viewport({ lang }: { lang: Lang }) {
         }
       }
 
-      if (statsRef.objects !== objects.length) {
-        statsRef.objects = objects.length;
+      if (geometryChanged) {
         let vertices = 0;
         for (const node of nodesRef.current.values()) {
-          node.traverse(o => {
-            const g = (o as THREE.Mesh).geometry as THREE.BufferGeometry | undefined;
-            const attr = g?.getAttribute('position');
-            if (attr) vertices += attr.count;
-          });
+          const attr = (node as THREE.Mesh).geometry?.getAttribute('position');
+          if (attr) vertices += attr.count;
         }
         setStats({ objects: objects.length, vertices });
       }
