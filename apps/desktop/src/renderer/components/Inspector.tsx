@@ -1,5 +1,6 @@
 import { useEditorStore, type TransformProperty } from '@mcp3d/editor-core';
 import { Badge, Button, EmptyState, Panel, Select, Slider, Switch, Vec3Fields } from '@mcp3d/ui';
+import ShapePanel from './ShapePanel.js';
 import { t, type Lang } from '../i18n.js';
 
 export default function Inspector({ lang, onDelete }: { lang: Lang; onDelete: (id: string, name: string) => void }) {
@@ -45,6 +46,8 @@ export default function Inspector({ lang, onDelete }: { lang: Lang; onDelete: (i
           </span>
         ))}
       </div>
+
+      <ShapePanel key={obj.id} obj={obj} lang={lang} />
 
       <div className="mcp-divider" />
       {obj.light ? (

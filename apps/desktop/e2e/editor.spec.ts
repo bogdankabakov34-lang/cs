@@ -126,3 +126,35 @@ test('6. ошибка импорта не роняет приложение', as
   await expect(page.getByTestId('app')).toBeVisible();
   await expect(page.locator('[data-testid^="obj-"]')).toHaveCount(0);
 });
+
+test('8. параметры формы, деформации, undo/redo и подтверждение сброса', async ({ page }) => {
+  await openEditor(page);
+  await page.getByTestId('add-box').click();
+  const width = page.getByRole('spinbutton', { name: 'Ширина', exact: true });
+  await width.fill('2.75');
+  await width.press('Enter');
+  await expect(width).toHaveValue('2.75');
+  await page.getByTestId('undo').getByRole('button').click();
+  await expect(width).toHaveValue('1');
+  await page.getByTestId('redo').getByRole('button').click();
+  await expect(width).toHaveValue('2.75');
+  await page.getByRole('spinbutton', { name: 'Сегменты Y', exact: true }).fill('16');
+  await page.getByText('Деформация по оси Y', { exact: true }).click();
+  const twist = page.getByRole('spinbutton', { name: 'Скручивание, °', exact: true });
+  await twist.fill('90');
+  await twist.press('Enter');
+  await expect(twist).toHaveValue('90');
+  await page.getByRole('button', { name: 'Сбросить форму', exact: true }).click();
+  let dialog = page.getByRole('dialog', { name: 'Сбросить форму?' });
+  await dialog.getByRole('button', { name: 'Отмена', exact: true }).click();
+  await expect(width).toHaveValue('2.75');
+  await page.getByRole('button', { name: 'Сбросить форму', exact: true }).click();
+  dialog = page.getByRole('dialog', { name: 'Сбросить форму?' });
+  await dialog.getByRole('button', { name: 'Сбросить форму', exact: true }).click();
+  await expect(width).toHaveValue('1');
+  await expect(twist).toHaveValue('0');
+  // The inspector belongs to the selected object, not the previous mesh.
+  await page.getByTestId('add-sphere').click();
+  await expect(page.getByRole('spinbutton', { name: 'Радиус', exact: true })).toHaveValue('0.5');
+  await expect(width).toHaveCount(0);
+});

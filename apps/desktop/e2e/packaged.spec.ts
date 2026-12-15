@@ -45,6 +45,13 @@ test('собранный интерфейс запускается через fi
   await page.getByTestId('add-box').click();
   await expect(page.locator('[data-testid^="obj-"]')).toHaveCount(1);
 
+  const width = page.getByRole('spinbutton', { name: 'Ширина', exact: true });
+  await width.fill('3');
+  await width.press('Enter');
+  await expect(width).toHaveValue('3');
+  await page.getByTestId('undo').getByRole('button').click();
+  await expect(width).toHaveValue('1');
+
   // Фолбэк-сообщение не показано
   await expect(page.locator('#boot-error')).toBeHidden();
 
