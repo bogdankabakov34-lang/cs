@@ -127,7 +127,7 @@ test('6. ошибка импорта не роняет приложение', as
   await expect(page.locator('[data-testid^="obj-"]')).toHaveCount(0);
 });
 
-test('8. параметры формы, деформации, undo/redo и подтверждение сброса', async ({ page }) => {
+test('7. параметры формы, деформации, undo/redo и подтверждение сброса', async ({ page }) => {
   await openEditor(page);
   await page.getByTestId('add-box').click();
   const width = page.getByRole('spinbutton', { name: 'Ширина', exact: true });
